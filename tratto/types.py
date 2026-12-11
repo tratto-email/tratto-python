@@ -1,5 +1,15 @@
 from dataclasses import dataclass, field
-from typing import Literal, TypedDict
+from enum import Enum
+from typing import Final, Literal, TypedDict
+
+
+class _Unset(Enum):
+    UNSET = "UNSET"
+
+
+UNSET: Final = _Unset.UNSET
+"""Default of nullable update fields: "not passed", as opposed to ``None``,
+which clears the value."""
 
 # ── Errors ────────────────────────────────────────────────────────────────────
 
@@ -296,6 +306,36 @@ class CreateCampaignOptions:
 
     subject_b: str | None = None
     """Alternate subject line for A/B testing (max 998 characters)."""
+
+    reply_to: str | None = None
+    """Reply-To address for every email of the campaign. Any valid address,
+    no verified domain needed. When omitted and *from_email* is omitted too,
+    the workspace default sender's Reply-To applies."""
+
+
+@dataclass(kw_only=True)
+class UpdateCampaignOptions:
+    """Options for updating a *draft* campaign. Only supplied fields are changed.
+
+    For *audience_id*, *reply_to* and *subject_b*, ``None`` clears the value;
+    leave them at :data:`UNSET` to keep it.
+    """
+
+    name: str | None = None
+    template_id: str | None = None
+    """Swap the template: replaces the campaign's content."""
+    html: str | None = None
+    markdown: str | None = None
+    """Only on an emailmd campaign. Mutually exclusive with *html*."""
+    audience_id: str | None | _Unset = UNSET
+    """``None`` targets every contact in the workspace."""
+    from_name: str | None = None
+    from_email: str | None = None
+    reply_to: str | None | _Unset = UNSET
+    """``None`` removes the Reply-To. Not re-resolved when *from_email* changes."""
+    subject_a: str | None = None
+    subject_b: str | None | _Unset = UNSET
+    """``None`` removes the B variant (no A/B test)."""
 
 
 # ── Webhook types ─────────────────────────────────────────────────────────────

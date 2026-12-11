@@ -18,6 +18,7 @@ from tratto import (
     SendEmailOptions,
     Tratto,
     TrattoError,
+    UpdateCampaignOptions,
     UpdateContactOptions,
     UpdateTemplateOptions,
 )
@@ -37,6 +38,7 @@ OPTION_CLASSES = {
     CreateTemplateOptions,
     UpdateTemplateOptions,
     CreateCampaignOptions,
+    UpdateCampaignOptions,
     CreateWebhookOptions,
 }
 
@@ -540,7 +542,7 @@ class TestCampaigns:
 
     def test_create_campaign(self):
         resp = {"data": {"id": "camp_abc123"}}
-        with patch(PATCH_URLOPEN, return_value=_mock_response(resp, 201)):
+        with patch(PATCH_URLOPEN, return_value=_mock_response(resp, 201)) as m:
             result = self.client.campaigns.create(CreateCampaignOptions(
                 name="January newsletter",
                 template_id="tmpl_abc",
@@ -551,6 +553,42 @@ class TestCampaigns:
                 subject_b="January highlights",
             ))
         assert result["data"]["id"] == "camp_abc123"
+        assert "replyTo" not in json.loads(m.call_args[0][0].data)
+
+    def test_create_campaign_with_reply_to(self):
+        with patch(PATCH_URLOPEN, return_value=_mock_response({"data": {"id": "c"}}, 201)) as m:
+            self.client.campaigns.create(CreateCampaignOptions(
+                name="n", template_id="t", audience_id="a", from_name="Acme",
+                from_email="news@acme.com", subject_a="s", reply_to="support@acme.com",
+            ))
+        assert json.loads(m.call_args[0][0].data)["replyTo"] == "support@acme.com"
+
+    def test_update_campaign_sets_reply_to(self):
+        resp = {"data": {"id": "camp_abc123", "replyTo": "support@acme.com"}}
+        with patch(PATCH_URLOPEN, return_value=_mock_response(resp)) as m:
+            result = self.client.campaigns.update(
+                "camp_abc123", UpdateCampaignOptions(reply_to="support@acme.com")
+            )
+        req = m.call_args[0][0]
+        assert req.get_method() == "PATCH"
+        assert req.full_url.endswith("/v1/campaigns/camp_abc123")
+        assert json.loads(req.data) == {"replyTo": "support@acme.com"}
+        assert result["data"]["replyTo"] == "support@acme.com"
+
+    def test_update_campaign_none_clears_nullable_fields(self):
+        with patch(PATCH_URLOPEN, return_value=_mock_response({"data": {}})) as m:
+            self.client.campaigns.update(
+                "camp_abc123",
+                UpdateCampaignOptions(reply_to=None, subject_b=None, audience_id=None),
+            )
+        assert json.loads(m.call_args[0][0].data) == {
+            "replyTo": None, "subjectB": None, "audienceId": None,
+        }
+
+    def test_update_campaign_omits_unset_fields(self):
+        with patch(PATCH_URLOPEN, return_value=_mock_response({"data": {}})) as m:
+            self.client.campaigns.update("camp_abc123", UpdateCampaignOptions(name="New"))
+        assert json.loads(m.call_args[0][0].data) == {"name": "New"}
 
     def test_send_campaign_immediately(self):
         resp = {"data": {"status": "sending"}}

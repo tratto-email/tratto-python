@@ -3,7 +3,18 @@
 Releases before 2.0.0 are described in the
 [GitHub releases](https://github.com/tratto-email/tratto-python/releases).
 
-## 2.4.0
+## Unreleased
+
+### Added
+
+- `campaigns.update(campaign_id, UpdateCampaignOptions(...))`
+  (`PATCH /v1/campaigns/{id}`) for draft campaigns. On `audience_id`,
+  `reply_to` and `subject_b`, `None` clears the value and the default
+  `UNSET` leaves it unchanged (#72).
+- `reply_to` on `CreateCampaignOptions`: the Reply-To of every email of the
+  campaign. Campaigns returned by the API carry `replyTo` (`None` when
+  unset). Requires the API change that adds replyTo to /v1/campaigns (#72).
+
 
 ### Added
 

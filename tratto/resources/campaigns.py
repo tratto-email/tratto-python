@@ -1,6 +1,6 @@
 
 from .._http import HttpClient, _seg
-from ..types import CreateCampaignOptions
+from ..types import UNSET, CreateCampaignOptions, UpdateCampaignOptions
 
 
 class CampaignsResource:
@@ -25,7 +25,42 @@ class CampaignsResource:
         }
         if options.subject_b is not None:
             body["subjectB"] = options.subject_b
+        if options.reply_to is not None:
+            body["replyTo"] = options.reply_to
         return self._http._request("POST", "/v1/campaigns", body=body)
+
+    def update(self, campaign_id: str, options: UpdateCampaignOptions) -> dict:
+        """Update a *draft* campaign. Only supplied fields are changed.
+
+        Returns ``{"data": <campaign>}``, the same shape as :meth:`get`.
+
+        Raises:
+            TrattoError: ``CONFLICT`` (409) if the campaign is not a draft;
+                ``VALIDATION_ERROR`` (422) if no field is supplied.
+        """
+        body: dict = {}
+        for key, value in (
+            ("name", options.name),
+            ("templateId", options.template_id),
+            ("html", options.html),
+            ("markdown", options.markdown),
+            ("fromName", options.from_name),
+            ("fromEmail", options.from_email),
+            ("subjectA", options.subject_a),
+        ):
+            if value is not None:
+                body[key] = value
+        # Nullable fields: None is sent as null (clears), UNSET is left out.
+        for key, nullable in (
+            ("audienceId", options.audience_id),
+            ("replyTo", options.reply_to),
+            ("subjectB", options.subject_b),
+        ):
+            if nullable is not UNSET:
+                body[key] = nullable
+        return self._http._request(
+            "PATCH", f"/v1/campaigns/{_seg(campaign_id)}", body=body
+        )
 
     def list(
         self,
@@ -49,7 +84,10 @@ class CampaignsResource:
         )
 
     def get(self, campaign_id: str) -> dict:
-        """Get full campaign details including stats."""
+        """Get full campaign details including stats.
+
+        The campaign carries ``replyTo`` (``None`` when it has no Reply-To).
+        """
         return self._http._request("GET", f"/v1/campaigns/{_seg(campaign_id)}")
 
     def get_stats(self, campaign_id: str) -> dict:
