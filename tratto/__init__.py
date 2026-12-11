@@ -1,5 +1,6 @@
 from .client import Tratto
 from .types import (
+    UNSET,
     Attachment,
     AudienceRule,
     BatchEmailError,
@@ -15,6 +16,7 @@ from .types import (
     SendBatchResult,
     SendEmailOptions,
     TrattoError,
+    UpdateCampaignOptions,
     UpdateContactOptions,
     UpdateTemplateOptions,
 )
@@ -42,6 +44,8 @@ __all__ = [
     "UpdateTemplateOptions",
     # Campaigns
     "CreateCampaignOptions",
+    "UpdateCampaignOptions",
+    "UNSET",
     # Webhooks
     "CreateWebhookOptions",
     "BouncedEventData",

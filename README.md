@@ -454,7 +454,7 @@ includes a `verified` boolean so you can see exactly which records are missing.
 ## Campaigns
 
 ```python
-from tratto import CreateCampaignOptions
+from tratto import CreateCampaignOptions, UpdateCampaignOptions
 
 # Create (draft)
 campaign = client.campaigns.create(CreateCampaignOptions(
@@ -465,8 +465,13 @@ campaign = client.campaigns.create(CreateCampaignOptions(
     from_email="newsletter@acme.com",
     subject_a="Our top picks for January",
     subject_b="January: don't miss these",  # optional A/B subject
+    reply_to="support@acme.com",  # optional Reply-To
 ))
 campaign_id = campaign["data"]["id"]
+
+# Edit a draft: only the fields you pass change. For reply_to, subject_b and
+# audience_id, None clears the value (leaving them out keeps it).
+client.campaigns.update(campaign_id, UpdateCampaignOptions(reply_to=None))
 
 # Test before sending
 client.campaigns.test_send(campaign_id, to="you@example.com")
